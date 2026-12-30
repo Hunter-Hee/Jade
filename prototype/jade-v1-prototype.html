@@ -1,0 +1,1883 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Jade 家庭厨房</title>
+<style>
+  :root {
+    --jade: #2a8567;
+    --jade-dark: #1f6950;
+    --jade-light: #eaf6f1;
+    --jade-border: #bfe3d5;
+    --warm: #e67e22;
+    --warm-light: #fef4e8;
+    --danger: #d94343;
+    --danger-light: #fdeeee;
+    --info: #2d72d9;
+    --info-light: #edf4ff;
+    --bg: #f4f6f5;
+    --card: #ffffff;
+    --text: #1f2933;
+    --text-sub: #616e7c;
+    --text-muted: #9aa5b1;
+    --border: #e4e7eb;
+    --radius: 12px;
+    --shadow: 0 2px 10px rgba(15, 23, 42, 0.05);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+    background: #dfe5e2;
+    color: var(--text);
+    font-size: 14px;
+    line-height: 1.5;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    gap: 12px;
+  }
+
+  /* 极简视角切换条 */
+  .switcher {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .switcher select, .switcher button {
+    background: #fff;
+    color: var(--text);
+    border: 1px solid #cfd8d4;
+    border-radius: 99px;
+    padding: 5px 12px;
+    font-size: 12px;
+    cursor: pointer;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+  }
+  .switcher button:hover { background: #f6f8f7; }
+
+  /* 模拟手机 */
+  .phone-frame {
+    width: 393px;
+    height: 820px;
+    max-height: calc(100vh - 70px);
+    background: var(--bg);
+    border-radius: 38px;
+    border: 8px solid #1e2925;
+    box-shadow: 0 22px 50px rgba(15, 23, 42, 0.22);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    position: relative;
+  }
+  .wx-header {
+    background: #fff;
+    padding: 12px 14px 10px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-shrink: 0;
+  }
+  .wx-title {
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--text);
+  }
+  .wx-capsule {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    border: 1px solid #dfe3e8;
+    border-radius: 99px;
+    padding: 4px 11px;
+    font-size: 12px;
+    color: #333;
+  }
+  .phone-body {
+    flex: 1;
+    overflow-y: auto;
+    padding: 12px;
+    padding-bottom: 24px;
+  }
+  .phone-body::-webkit-scrollbar { width: 4px; }
+  .phone-body::-webkit-scrollbar-thumb { background: #cbd2d9; border-radius: 4px; }
+
+  /* 底部 TabBar */
+  .tabbar {
+    background: #fff;
+    border-top: 1px solid var(--border);
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    padding: 6px 0 10px;
+    flex-shrink: 0;
+  }
+  .tab-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    font-size: 11px;
+    color: var(--text-sub);
+    cursor: pointer;
+    position: relative;
+    user-select: none;
+  }
+  .tab-item .icon { font-size: 18px; line-height: 1.2; }
+  .tab-item.active { color: var(--jade); font-weight: 600; }
+  .tab-dot {
+    position: absolute;
+    top: 0;
+    right: 16px;
+    background: var(--danger);
+    color: #fff;
+    font-size: 10px;
+    min-width: 15px;
+    height: 15px;
+    line-height: 15px;
+    text-align: center;
+    border-radius: 99px;
+    padding: 0 3px;
+  }
+
+  /* 手机内模拟微信推送横幅 */
+  .wx-push-banner {
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    right: 10px;
+    background: rgba(255,255,255,0.97);
+    border: 1px solid #d7e6df;
+    border-radius: 14px;
+    padding: 10px 12px;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.18);
+    z-index: 95;
+    animation: dropDown 0.2s ease-out;
+  }
+  @keyframes dropDown {
+    from { transform: translateY(-20px); opacity: 0; }
+    to { transform: translateY(0); opacity: 1; }
+  }
+
+  /* 通用组件 */
+  .card {
+    background: var(--card);
+    border-radius: var(--radius);
+    padding: 12px;
+    margin-bottom: 10px;
+    box-shadow: var(--shadow);
+    border: 1px solid #eef0f2;
+  }
+  .card-hd {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 8px;
+    gap: 8px;
+  }
+  .card-title { font-weight: 700; font-size: 14px; }
+  .sub { font-size: 12px; color: var(--text-sub); }
+  .muted { font-size: 11px; color: var(--text-muted); }
+  .row { display: flex; align-items: center; gap: 8px; }
+  .row-between { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .wrap { flex-wrap: wrap; }
+  .mt-4 { margin-top: 4px; }
+  .mt-8 { margin-top: 8px; }
+  .mt-12 { margin-top: 12px; }
+  .mb-8 { margin-bottom: 8px; }
+  .divider { height: 1px; background: var(--border); margin: 8px 0; }
+
+  .tag {
+    display: inline-flex;
+    align-items: center;
+    font-size: 11px;
+    padding: 2px 7px;
+    border-radius: 6px;
+    background: #f0f2f5;
+    color: var(--text-sub);
+    white-space: nowrap;
+  }
+  .tag.jade { background: var(--jade-light); color: var(--jade-dark); }
+  .tag.warm { background: var(--warm-light); color: #b85d0b; }
+  .tag.danger { background: var(--danger-light); color: var(--danger); }
+  .tag.info { background: var(--info-light); color: var(--info); }
+
+  .btn {
+    border: 1px solid var(--border);
+    background: #fff;
+    color: var(--text);
+    border-radius: 8px;
+    padding: 6px 11px;
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+  }
+  .btn:hover { filter: brightness(0.97); }
+  .btn.primary { background: var(--jade); border-color: var(--jade); color: #fff; }
+  .btn.warm { background: var(--warm); border-color: var(--warm); color: #fff; }
+  .btn.danger { background: var(--danger-light); border-color: #f5c2c2; color: var(--danger); }
+  .btn.soft { background: var(--jade-light); border-color: var(--jade-border); color: var(--jade-dark); }
+  .btn.sm { padding: 4px 8px; font-size: 11px; border-radius: 6px; }
+  .btn.block { width: 100%; padding: 9px; font-size: 13px; }
+
+  .input, .select {
+    width: 100%;
+    border: 1px solid #d5dbe1;
+    border-radius: 8px;
+    padding: 7px 10px;
+    font-size: 13px;
+    font-family: inherit;
+    background: #fff;
+    color: var(--text);
+  }
+  .input:focus, .select:focus { outline: none; border-color: var(--jade); }
+
+  .seg {
+    display: flex;
+    background: #e9edf0;
+    border-radius: 9px;
+    padding: 3px;
+    margin-bottom: 10px;
+  }
+  .seg-item {
+    flex: 1;
+    text-align: center;
+    padding: 6px 4px;
+    font-size: 12px;
+    border-radius: 7px;
+    cursor: pointer;
+    color: var(--text-sub);
+    font-weight: 500;
+  }
+  .seg-item.active {
+    background: #fff;
+    color: var(--jade-dark);
+    font-weight: 700;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+  }
+
+  .cal-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 4px;
+    text-align: center;
+  }
+  .cal-dow { font-size: 11px; color: var(--text-muted); padding: 4px 0; }
+  .cal-cell {
+    padding: 6px 2px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 12px;
+    border: 1px solid transparent;
+  }
+  .cal-cell:hover { background: #f2f5f4; }
+  .cal-cell.selected { background: var(--jade); color: #fff; font-weight: 700; }
+  .cal-cell.today { border-color: var(--jade); }
+  .cal-cell.nocook { background: #f3f4f6; color: #9aa5b1; text-decoration: line-through; }
+  .cal-cell.selected.nocook { background: #6b7280; color: #fff; }
+  .cal-dots { display: flex; justify-content: center; gap: 2px; margin-top: 2px; height: 5px; }
+  .cal-dot { width: 4px; height: 4px; border-radius: 50%; background: var(--jade); }
+  .cal-cell.selected .cal-dot { background: #fff; }
+  .cal-dot.pending { background: var(--warm); }
+
+  .recipe-item {
+    display: flex;
+    gap: 10px;
+    padding: 10px;
+    border-radius: 10px;
+    border: 1px solid #eef0f2;
+    background: #fff;
+    margin-bottom: 8px;
+    cursor: pointer;
+  }
+  .recipe-thumb {
+    width: 64px;
+    height: 64px;
+    border-radius: 10px;
+    background: var(--jade-light);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 28px;
+    flex-shrink: 0;
+  }
+
+  .modal-mask {
+    position: absolute;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.45);
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    z-index: 50;
+  }
+  .modal-sheet {
+    background: #fff;
+    width: 100%;
+    max-height: 85%;
+    border-radius: 18px 18px 0 0;
+    padding: 16px 14px 20px;
+    overflow-y: auto;
+    animation: slideUp 0.16s ease-out;
+  }
+  @keyframes slideUp {
+    from { transform: translateY(28px); opacity: 0.6; }
+    to { transform: translateY(0); opacity: 1; }
+  }
+
+  .toast {
+    position: absolute;
+    top: 62px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(22, 34, 30, 0.92);
+    color: #fff;
+    padding: 7px 14px;
+    border-radius: 99px;
+    font-size: 12px;
+    z-index: 90;
+    white-space: nowrap;
+    max-width: 90%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .pill-filter {
+    padding: 3px 9px;
+    border-radius: 99px;
+    font-size: 11px;
+    border: 1px solid #dce2e7;
+    background: #fff;
+    color: var(--text-sub);
+    cursor: pointer;
+  }
+  .pill-filter.active { background: var(--jade); border-color: var(--jade); color: #fff; }
+
+  .stepper {
+    display: inline-flex;
+    align-items: center;
+    border: 1px solid #d5dbe1;
+    border-radius: 6px;
+    overflow: hidden;
+  }
+  .stepper button {
+    border: none;
+    background: #f5f7f9;
+    width: 24px;
+    height: 24px;
+    cursor: pointer;
+    font-weight: 700;
+  }
+  .stepper span { padding: 0 8px; font-size: 12px; min-width: 34px; text-align: center; }
+</style>
+</head>
+<body>
+
+<div class="switcher">
+  <select id="roleSelect"></select>
+  <button onclick="resetState()">重置</button>
+</div>
+
+<div class="phone-frame">
+  <div class="wx-header">
+    <div class="wx-title" id="headerTitle">Jade 家庭厨房</div>
+    <div class="wx-capsule">
+      <span>•••</span>
+      <span style="color:#ccc">|</span>
+      <span>◎</span>
+    </div>
+  </div>
+  <div class="phone-body" id="phoneBody"></div>
+  <div class="tabbar" id="tabbar"></div>
+  <div id="modalRoot"></div>
+  <div id="pushRoot"></div>
+  <div id="toastRoot"></div>
+</div>
+
+<script>
+const TODAY = '2026-12-24';
+const TOMORROW = '2026-12-25';
+const DAY3 = '2026-12-26';
+
+const TAG_DIMENSIONS = [
+  { key: 'cuisine', label: '菜系' },
+  { key: 'type', label: '荤素' },
+  { key: 'season', label: '季节' },
+  { key: 'feature', label: '特点' }
+];
+const SLOT_MAP = { breakfast: '早餐', lunch: '午餐', dinner: '晚餐' };
+const STATUS_MAP = {
+  planning: { text: '点菜中', cls: 'warm' },
+  confirmed: { text: '已确认', cls: 'jade' },
+  completed: { text: '已完成', cls: 'info' },
+  cancelled: { text: '已取消', cls: '' }
+};
+
+function createInitialState() {
+  return {
+    currentUserId: 'u_chef',
+    activeTab: 'home',
+    calendarDate: TODAY,
+    prepSubTab: 'prep',
+    recipeSearch: '',
+    recipeOnlyFav: false,
+    recipeSelectedTags: { cuisine: [], type: [], season: [], feature: [] },
+    selectedPrepMealIds: ['m_today_dinner', 'm_tom_lunch'],
+    tagOptions: {
+      cuisine: ['家常菜', '江浙菜', '川菜', '粤菜'],
+      type: ['荤菜', '素菜', '荤素搭配', '汤羹'],
+      season: ['四季', '冬天', '秋天'],
+      feature: ['快手', '下饭', '健康', '暖胃']
+    },
+    familySettings: {
+      defaultDiners: 4,
+      remindTimes: { breakfast: '前一天 20:00', lunch: '当天 09:00', dinner: '当天 15:00' },
+      noCookDates: ['2026-12-27']
+    },
+    users: [
+      { id: 'u_chef', name: '我', role: 'chef', status: 'approved', favorites: ['r1', 'r3'] },
+      { id: 'u_mom', name: '妈妈', role: 'member', status: 'approved', favorites: ['r1', 'r2'] },
+      { id: 'u_dad', name: '爸爸', role: 'member', status: 'approved', favorites: ['r2', 'r4'] },
+      { id: 'u_pending', name: '小表妹', role: 'member', status: 'pending', favorites: [] },
+      { id: 'u_removed', name: '小王', role: 'member', status: 'removed', favorites: [] }
+    ],
+    ingredients: [
+      { id: 'ing_tomato', name: '西红柿', aliases: ['番茄', '洋柿子'], defaultUnit: '个', mode: 'count' },
+      { id: 'ing_egg', name: '鸡蛋', aliases: ['土鸡蛋'], defaultUnit: '个', mode: 'count' },
+      { id: 'ing_pork', name: '五花肉', aliases: ['猪肉', '猪五花'], defaultUnit: '克', mode: 'weight' },
+      { id: 'ing_rib', name: '猪肋排', aliases: ['排骨'], defaultUnit: '克', mode: 'weight' },
+      { id: 'ing_cabbage', name: '大白菜', aliases: ['白菜'], defaultUnit: '克', mode: 'weight' },
+      { id: 'ing_tofu', name: '嫩豆腐', aliases: ['豆腐'], defaultUnit: '盒', mode: 'count' },
+      { id: 'ing_soy', name: '生抽', aliases: ['酱油'], defaultUnit: '适量', mode: 'level' },
+      { id: 'ing_ginger', name: '生姜', aliases: ['姜'], defaultUnit: '克', mode: 'weight' },
+      { id: 'ing_scallion', name: '小葱', aliases: ['葱'], defaultUnit: '适量', mode: 'level' },
+      { id: 'ing_edamame', name: '毛豆', aliases: ['青豆'], defaultUnit: '克', mode: 'weight' }
+    ],
+    inventory: {
+      ing_egg: { status: 'in_stock', qty: 13, unit: '个', buyDate: '2026-12-20', expireDate: '2026-12-30' },
+      ing_tomato: { status: 'in_stock', qty: 2, unit: '个', buyDate: '2026-12-22', expireDate: '2026-12-25' },
+      ing_pork: { status: 'in_stock', qty: 600, unit: '克', buyDate: '2026-12-23', expireDate: '2026-12-26' },
+      ing_soy: { status: 'low', levelText: '快用完', buyDate: '2026-10-01', expireDate: '' },
+      ing_cabbage: { status: 'out', qty: 0, unit: '克', buyDate: '2026-12-15', expireDate: '' }
+    },
+    recipes: [
+      {
+        id: 'r1', name: '西红柿炒鸡蛋', emoji: '🍅', status: 'published', incomplete: false, version: 1,
+        standardServings: '1盘',
+        douyinUrl: 'https://v.douyin.com/jade-tomato-egg/',
+        tags: { cuisine: ['家常菜'], type: ['荤素搭配'], season: ['四季'], feature: ['快手', '下饭'] },
+        items: [
+          { ingId: 'ing_tomato', role: '主料', amount: 2, unit: '个', optional: false },
+          { ingId: 'ing_egg', role: '主料', amount: 3, unit: '个', optional: false },
+          { ingId: 'ing_scallion', role: '调味料', amount: null, unit: '适量', optional: true }
+        ],
+        steps: ['西红柿切块，鸡蛋打散加少许盐。', '热锅滑炒鸡蛋盛出。', '炒出西红柿汁水后倒回鸡蛋翻炒出锅。']
+      },
+      {
+        id: 'r2', name: '红烧五花肉', emoji: '🥩', status: 'published', incomplete: false, version: 1,
+        standardServings: '1碗',
+        douyinUrl: 'https://v.douyin.com/jade-braised-pork/',
+        tags: { cuisine: ['江浙菜'], type: ['荤菜'], season: ['冬天', '秋天'], feature: ['下饭'] },
+        items: [
+          { ingId: 'ing_pork', role: '主料', amount: 500, unit: '克', optional: false },
+          { ingId: 'ing_ginger', role: '辅料', amount: 15, unit: '克', optional: false },
+          { ingId: 'ing_soy', role: '调味料', amount: null, unit: '适量', optional: false }
+        ],
+        steps: ['五花肉切块冷水焯水。', '小火煸出油脂，炒糖色上色。', '加姜片、生抽和热水焖45分钟收汁。']
+      },
+      {
+        id: 'r3', name: '白菜豆腐暖锅', emoji: '🍲', status: 'published', incomplete: false, version: 1,
+        standardServings: '1锅',
+        douyinUrl: '',
+        tags: { cuisine: ['家常菜'], type: ['素菜', '汤羹'], season: ['冬天'], feature: ['健康', '暖胃'] },
+        items: [
+          { ingId: 'ing_cabbage', role: '主料', amount: 0.5, unit: '千克', optional: false },
+          { ingId: 'ing_tofu', role: '主料', amount: 1, unit: '盒', optional: false },
+          { ingId: 'ing_ginger', role: '辅料', amount: 10, unit: '克', optional: true }
+        ],
+        steps: ['白菜撕块，豆腐切厚片。', '姜片爆香加水煮开，下豆腐炖8分钟。', '放入白菜煮软，加盐调味。']
+      },
+      {
+        id: 'r4', name: '毛豆烧肉丝', emoji: '🫛', status: 'published', incomplete: false, version: 1,
+        standardServings: '1盘',
+        douyinUrl: '',
+        tags: { cuisine: ['江浙菜'], type: ['荤素搭配'], season: ['秋天'], feature: ['健康', '下饭'] },
+        items: [
+          { ingId: 'ing_pork', role: '主料', amount: 200, unit: '克', optional: false },
+          { ingId: 'ing_edamame', role: '主料', amount: 250, unit: '克', optional: false },
+          { ingId: 'ing_soy', role: '调味料', amount: 10, unit: '克', optional: false }
+        ],
+        steps: ['肉丝腌制，毛豆焯水。', '先滑炒肉丝，再下毛豆同炒调味。']
+      },
+      {
+        id: 'r5', name: '糖醋排骨', emoji: '🍖', status: 'published', incomplete: true, version: 1,
+        standardServings: '1盘',
+        douyinUrl: '',
+        tags: { cuisine: ['江浙菜'], type: ['荤菜'], season: ['四季'], feature: ['下饭'] },
+        items: [
+          { ingId: 'ing_rib', role: '主料', amount: 500, unit: '克', optional: false }
+        ],
+        steps: []
+      },
+      {
+        id: 'r6', name: '秘制椒麻鸡', emoji: '🍗', status: 'draft', incomplete: true, version: 1,
+        standardServings: '1盘',
+        douyinUrl: '',
+        tags: { cuisine: ['川菜'], type: ['荤菜'], season: ['秋天'], feature: ['下饭'] },
+        items: [],
+        steps: []
+      }
+    ],
+    suggestions: [
+      { id: 's1', name: '酸菜鱼', link: 'https://v.douyin.com/suancaiyu/', byUserId: 'u_mom', createdAt: '12-23 18:20', status: 'pending' }
+    ],
+    meals: [
+      {
+        id: 'm_today_lunch', date: TODAY, slot: 'lunch', diners: 4,
+        status: 'completed',
+        remind: { status: 'sent', channel: 'auto', time: '09:00' },
+        dishes: [
+          {
+            recipeId: 'r1', name: '西红柿炒鸡蛋', emoji: '🍅',
+            wantedBy: ['u_mom', 'u_dad', 'u_chef'],
+            portion: 1, decision: 'approved', note: '', completed: true,
+            snapshotVersion: 1,
+            snapshotItems: [
+              { ingId: 'ing_tomato', role: '主料', amount: 2, unit: '个', optional: false },
+              { ingId: 'ing_egg', role: '主料', amount: 3, unit: '个', optional: false },
+              { ingId: 'ing_scallion', role: '调味料', amount: null, unit: '适量', optional: true }
+            ]
+          },
+          {
+            recipeId: 'r3', name: '白菜豆腐暖锅', emoji: '🍲',
+            wantedBy: ['u_mom'],
+            portion: 1, decision: 'approved', note: '', completed: false,
+            snapshotVersion: 1,
+            snapshotItems: [
+              { ingId: 'ing_cabbage', role: '主料', amount: 0.5, unit: '千克', optional: false },
+              { ingId: 'ing_tofu', role: '主料', amount: 1, unit: '盒', optional: false },
+              { ingId: 'ing_ginger', role: '辅料', amount: 10, unit: '克', optional: true }
+            ]
+          }
+        ]
+      },
+      {
+        id: 'm_today_dinner', date: TODAY, slot: 'dinner', diners: 4,
+        status: 'confirmed',
+        remind: { status: 'sent', channel: 'manual', time: '14:35' },
+        dishes: [
+          {
+            recipeId: 'r2', name: '红烧五花肉', emoji: '🥩',
+            wantedBy: ['u_dad', 'u_mom', 'u_chef'],
+            portion: 1, decision: 'approved', note: '', completed: false,
+            snapshotVersion: 1,
+            snapshotItems: [
+              { ingId: 'ing_pork', role: '主料', amount: 500, unit: '克', optional: false },
+              { ingId: 'ing_ginger', role: '辅料', amount: 15, unit: '克', optional: false },
+              { ingId: 'ing_soy', role: '调味料', amount: null, unit: '适量', optional: false }
+            ]
+          },
+          {
+            recipeId: 'r3', name: '白菜豆腐暖锅', emoji: '🍲',
+            wantedBy: ['u_mom'],
+            portion: 1, decision: 'approved', note: '', completed: false,
+            snapshotVersion: 1,
+            snapshotItems: [
+              { ingId: 'ing_cabbage', role: '主料', amount: 0.5, unit: '千克', optional: false },
+              { ingId: 'ing_tofu', role: '主料', amount: 1, unit: '盒', optional: false },
+              { ingId: 'ing_ginger', role: '辅料', amount: 10, unit: '克', optional: true }
+            ]
+          },
+          {
+            recipeId: 'r5', name: '糖醋排骨', emoji: '🍖',
+            wantedBy: ['u_dad'],
+            portion: 1, decision: 'rejected', note: '今晚肉菜够多了，改天做',
+            completed: false, snapshotVersion: 1, snapshotItems: []
+          }
+        ]
+      },
+      {
+        id: 'm_tom_lunch', date: TOMORROW, slot: 'lunch', diners: 4,
+        status: 'confirmed',
+        remind: { status: 'sent', channel: 'auto', time: '09:00' },
+        dishes: [
+          {
+            recipeId: 'r4', name: '毛豆烧肉丝', emoji: '🫛',
+            wantedBy: ['u_mom'],
+            portion: 1, decision: 'approved', note: '', completed: false,
+            snapshotVersion: 1,
+            snapshotItems: [
+              { ingId: 'ing_pork', role: '主料', amount: 200, unit: '克', optional: false },
+              { ingId: 'ing_edamame', role: '主料', amount: 250, unit: '克', optional: false },
+              { ingId: 'ing_soy', role: '调味料', amount: 10, unit: '克', optional: false }
+            ]
+          },
+          {
+            recipeId: 'r5', name: '糖醋排骨', emoji: '🍖',
+            wantedBy: ['u_dad'],
+            portion: 1, decision: 'approved', note: '', completed: false,
+            snapshotVersion: 1,
+            snapshotItems: [
+              { ingId: 'ing_rib', role: '主料', amount: 500, unit: '克', optional: false }
+            ]
+          }
+        ]
+      },
+      {
+        id: 'm_tom_dinner', date: TOMORROW, slot: 'dinner', diners: 5,
+        status: 'planning',
+        remind: { status: 'none', channel: '', time: '' },
+        dishes: [
+          {
+            recipeId: 'r1', name: '西红柿炒鸡蛋', emoji: '🍅',
+            wantedBy: ['u_mom', 'u_dad'],
+            portion: 1, decision: 'pending', note: '', completed: false,
+            snapshotVersion: null, snapshotItems: null
+          }
+        ]
+      }
+    ]
+  };
+}
+
+let state = createInitialState();
+let toastTimer = null;
+let pushTimer = null;
+
+function currentUser() { return state.users.find(u => u.id === state.currentUserId); }
+function isChef() { return currentUser().role === 'chef' && currentUser().status === 'approved'; }
+function isApproved() { return currentUser().status === 'approved'; }
+function getIng(id) { return state.ingredients.find(i => i.id === id); }
+function getRecipe(id) { return state.recipes.find(r => r.id === id); }
+function getUserName(id) { return (state.users.find(u => u.id === id) || {}).name || '成员'; }
+
+function escapeHtml(s) {
+  return String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+}
+function showToast(msg) {
+  const el = document.getElementById('toastRoot');
+  el.innerHTML = `<div class="toast">${escapeHtml(msg)}</div>`;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { el.innerHTML = ''; }, 2200);
+}
+function showWxPush(title, body) {
+  const el = document.getElementById('pushRoot');
+  el.innerHTML = `
+    <div class="wx-push-banner" onclick="this.remove()">
+      <div class="row-between">
+        <strong style="font-size:12px;color:#1f6950">💬 微信提醒 · ${escapeHtml(title)}</strong>
+        <span class="muted">刚刚</span>
+      </div>
+      <div class="sub mt-4" style="white-space:pre-line">${escapeHtml(body)}</div>
+    </div>`;
+  clearTimeout(pushTimer);
+  pushTimer = setTimeout(() => { el.innerHTML = ''; }, 4500);
+}
+function closeModal() { document.getElementById('modalRoot').innerHTML = ''; }
+function openModal(html) {
+  document.getElementById('modalRoot').innerHTML = `
+    <div class="modal-mask" onclick="if(event.target===this) closeModal()">
+      <div class="modal-sheet">${html}</div>
+    </div>`;
+}
+
+function isExpiringSoon(d) {
+  if (!d) return false;
+  const diff = (new Date(d) - new Date(TODAY)) / 86400000;
+  return diff >= 0 && diff <= 2;
+}
+function isExpired(d) { return d ? new Date(d) < new Date(TODAY) : false; }
+
+function formatInvBadge(ingId) {
+  const inv = state.inventory[ingId];
+  if (!inv) return `<span class="tag">未知</span>`;
+  if (inv.status === 'out') return `<span class="tag danger">已用完</span>`;
+  if (inv.status === 'low') return `<span class="tag warm">快用完</span>`;
+  const expWarn = isExpired(inv.expireDate) ? ' · 已过期' : (isExpiringSoon(inv.expireDate) ? ' · 临期' : '');
+  const val = inv.qty !== undefined ? `${inv.qty}${inv.unit}` : (inv.levelText || '充足');
+  return `<span class="tag ${expWarn ? 'warm' : 'jade'}">${val}${expWarn}</span>`;
+}
+
+function renderRoleSelect() {
+  const sel = document.getElementById('roleSelect');
+  sel.innerHTML = state.users.map(u => {
+    const tag = u.role === 'chef' ? '厨师' : u.status === 'approved' ? '家人' : u.status === 'pending' ? '待审批' : '已移除';
+    return `<option value="${u.id}" ${u.id === state.currentUserId ? 'selected' : ''}>${escapeHtml(u.name)}（${tag}）</option>`;
+  }).join('');
+  sel.onchange = e => { state.currentUserId = e.target.value; closeModal(); renderAll(); };
+}
+
+function goTab(tab, opts = {}) {
+  state.activeTab = tab;
+  if (opts.date) state.calendarDate = opts.date;
+  if (opts.sub) state.prepSubTab = opts.sub;
+  closeModal();
+  renderAll();
+}
+function resetState() { state = createInitialState(); closeModal(); renderAll(); }
+
+function sendMealRemind(mealId) {
+  const meal = state.meals.find(m => m.id === mealId);
+  if (!meal || meal.status !== 'planning') return;
+  const active = meal.dishes.filter(d => d.decision !== 'rejected');
+  if (active.length === 0) return showToast('空菜单不发送提醒');
+  if (meal.remind.status === 'sent') return showToast('本餐已提醒过');
+  const nowStr = new Date().toTimeString().slice(0, 5);
+  meal.remind = { status: 'sent', channel: 'manual', time: nowStr };
+  renderAll();
+  const summary = active.map(d => `${d.name}×${d.portion}份`).join('、');
+  showWxPush(`${meal.date.slice(5)} ${SLOT_MAP[meal.slot]}`, `用餐人数：${meal.diners}人\n${summary}`);
+}
+
+function renderAll() {
+  renderRoleSelect();
+  renderPhone();
+}
+
+function renderPhone() {
+  const body = document.getElementById('phoneBody');
+  const tabbar = document.getElementById('tabbar');
+  const header = document.getElementById('headerTitle');
+
+  if (!isApproved()) {
+    header.textContent = 'Jade 家庭厨房';
+    tabbar.style.display = 'none';
+    const u = currentUser();
+    if (u.status === 'removed') {
+      body.innerHTML = `
+        <div class="card" style="text-align:center;padding:36px 16px;margin-top:48px">
+          <div style="font-size:38px">🔒</div>
+          <div class="card-title mt-8">你已不在当前家庭中</div>
+          <div class="sub mt-4">重新申请并经厨师审批后即可使用</div>
+          <button class="btn primary mt-12" onclick="reapplyAccess()">重新申请加入</button>
+        </div>`;
+    } else {
+      body.innerHTML = `
+        <div class="card" style="padding:24px 16px;margin-top:36px">
+          <div style="font-size:36px;text-align:center">🏡</div>
+          <div class="card-title mt-8" style="text-align:center">申请加入家庭厨房</div>
+          <div class="mt-12">
+            <label class="sub">你的称呼</label>
+            <input id="applyNameInput" class="input mt-4" value="${escapeHtml(u.name)}" placeholder="输入称呼" />
+          </div>
+          <div class="mt-12"><span class="tag warm">等待厨师审批中</span></div>
+          <button class="btn primary block mt-12" onclick="updateApplyName()">保存称呼</button>
+        </div>`;
+    }
+    return;
+  }
+
+  tabbar.style.display = 'grid';
+  const pendingMealsCount = state.meals.filter(m => m.status === 'planning' && m.dishes.length > 0).length;
+  const pendingAdminCount = isChef()
+    ? state.users.filter(u => u.status === 'pending').length + state.suggestions.filter(s => s.status === 'pending').length
+    : 0;
+
+  const tabs = [
+    { key: 'home', icon: '🏠', label: '首页' },
+    { key: 'calendar', icon: '📅', label: '菜单', badge: pendingMealsCount },
+    { key: 'recipes', icon: '📖', label: '菜谱' },
+    { key: 'prep', icon: '🧺', label: '备菜/库存' },
+    { key: 'me', icon: '👤', label: '我的', badge: pendingAdminCount }
+  ];
+  tabbar.innerHTML = tabs.map(t => `
+    <div class="tab-item ${state.activeTab === t.key ? 'active' : ''}" onclick="goTab('${t.key}')">
+      <span class="icon">${t.icon}</span>
+      <span>${t.label}</span>
+      ${t.badge ? `<span class="tab-dot">${t.badge}</span>` : ''}
+    </div>
+  `).join('');
+
+  if (state.activeTab === 'home') { header.textContent = 'Jade 家庭厨房'; renderHome(body); }
+  else if (state.activeTab === 'calendar') { header.textContent = '菜单日历'; renderCalendar(body); }
+  else if (state.activeTab === 'recipes') { header.textContent = '菜谱'; renderRecipes(body); }
+  else if (state.activeTab === 'prep') { header.textContent = '备菜与库存'; renderPrepAndInv(body); }
+  else if (state.activeTab === 'me') { header.textContent = '我的'; renderMe(body); }
+}
+
+function updateApplyName() {
+  const v = document.getElementById('applyNameInput').value.trim();
+  if (!v) return showToast('请填写称呼');
+  currentUser().name = v;
+  renderAll();
+  showToast('已更新');
+}
+function reapplyAccess() { currentUser().status = 'pending'; renderAll(); showToast('已提交申请'); }
+
+// ===================== 首页 =====================
+function renderHome(body) {
+  const todayMeals = state.meals.filter(m => m.date === TODAY);
+  const pendingMeals = state.meals.filter(m => m.status === 'planning' && m.dishes.length > 0);
+  const expiringInvs = Object.entries(state.inventory).filter(([, v]) => v.status === 'in_stock' && (isExpiringSoon(v.expireDate) || isExpired(v.expireDate)));
+  const pendingUsers = state.users.filter(u => u.status === 'pending');
+  const pendingSug = state.suggestions.filter(s => s.status === 'pending');
+
+  let html = `
+    <div class="card" style="background:linear-gradient(135deg,#2a8567,#1f6950);color:#fff;border:none">
+      <div class="row-between">
+        <div>
+          <div style="font-size:12px;opacity:.85">${TODAY}</div>
+          <div style="font-size:17px;font-weight:700;margin-top:2px">你好，${escapeHtml(currentUser().name)}</div>
+        </div>
+        <span class="tag" style="background:rgba(255,255,255,.2);color:#fff">${isChef() ? '👨‍🍳 厨师' : '🏠 家人'}</span>
+      </div>
+      <div class="row mt-12">
+        <button class="btn sm" style="background:#fff;color:#1f6950;border:none;flex:1" onclick="goTab('recipes')">🍽️ 去点菜</button>
+        <button class="btn sm" style="background:rgba(255,255,255,.18);color:#fff;border:none;flex:1" onclick="goTab('prep',{sub:'prep'})">🧺 备菜清单</button>
+        ${isChef()
+          ? `<button class="btn sm" style="background:rgba(255,255,255,.18);color:#fff;border:none;flex:1" onclick="openRecipeEditor()">➕ 新菜谱</button>`
+          : `<button class="btn sm" style="background:rgba(255,255,255,.18);color:#fff;border:none;flex:1" onclick="openSuggestModal()">💡 提新菜</button>`}
+      </div>
+    </div>
+  `;
+
+  if (pendingMeals.length > 0) {
+    html += `<div class="card" style="border-color:#f6d5b0;background:#fffaf4">
+      <div class="card-hd"><span class="card-title">待确认菜单（${pendingMeals.length}）</span></div>`;
+    pendingMeals.forEach(m => {
+      html += `<div class="row-between" style="padding:6px 0;border-top:1px dashed #f0dcc6">
+        <div>
+          <div style="font-weight:600;font-size:13px">${m.date.slice(5)} ${SLOT_MAP[m.slot]} · ${m.dishes.length}道菜</div>
+          <div class="muted">${m.remind.status === 'sent' ? `已提醒(${m.remind.time})` : '未提醒厨师'}</div>
+        </div>
+        <button class="btn sm soft" onclick="goTab('calendar',{date:'${m.date}'})">${isChef() ? '去确认' : '查看'}</button>
+      </div>`;
+    });
+    html += `</div>`;
+  }
+
+  html += `<div class="card">
+    <div class="card-hd">
+      <span class="card-title">今日安排</span>
+      <button class="btn sm" onclick="goTab('calendar',{date:'${TODAY}'})">日历 ›</button>
+    </div>`;
+  ['breakfast', 'lunch', 'dinner'].forEach(slot => {
+    const m = todayMeals.find(x => x.slot === slot);
+    if (!m) {
+      html += `<div class="row-between" style="padding:8px 0;border-top:1px solid #f0f2f4">
+        <div><strong>${SLOT_MAP[slot]}</strong> <span class="muted">暂无安排</span></div>
+        <button class="btn sm" onclick="openQuickOrderModal('${TODAY}','${slot}')">+ 点菜</button>
+      </div>`;
+    } else {
+      const st = STATUS_MAP[m.status];
+      const names = m.dishes.filter(d => d.decision !== 'rejected').map(d => d.name).join('、') || '无';
+      html += `<div style="padding:8px 0;border-top:1px solid #f0f2f4;cursor:pointer" onclick="goTab('calendar',{date:'${TODAY}'})">
+        <div class="row-between">
+          <strong>${SLOT_MAP[slot]} · ${m.diners}人</strong>
+          <span class="tag ${st.cls}">${st.text}</span>
+        </div>
+        <div class="sub mt-4">${escapeHtml(names)}</div>
+      </div>`;
+    }
+  });
+  html += `</div>`;
+
+  if (expiringInvs.length > 0) {
+    html += `<div class="card">
+      <div class="card-hd">
+        <span class="card-title">临期食材</span>
+        <button class="btn sm" onclick="goTab('prep',{sub:'inventory'})">库存 ›</button>
+      </div>
+      ${expiringInvs.map(([id, v]) => `<div class="row-between mt-4">
+        <span>${escapeHtml(getIng(id).name)}（${v.qty}${v.unit}）</span>
+        <span class="tag warm">${v.expireDate} 到期</span>
+      </div>`).join('')}
+    </div>`;
+  }
+
+  if (isChef() && (pendingUsers.length > 0 || pendingSug.length > 0)) {
+    html += `<div class="card">
+      <div class="card-hd"><span class="card-title">待处理</span></div>
+      ${pendingUsers.length ? `<div class="row-between mt-4">
+        <span class="sub">${pendingUsers.length} 位成员申请加入</span>
+        <button class="btn sm primary" onclick="goTab('me')">审批</button>
+      </div>` : ''}
+      ${pendingSug.length ? `<div class="row-between mt-8">
+        <span class="sub">${pendingSug.length} 条新菜建议</span>
+        <button class="btn sm soft" onclick="openSuggestionsDrawer()">查看</button>
+      </div>` : ''}
+    </div>`;
+  }
+
+  body.innerHTML = html;
+}
+
+// ===================== 菜单日历 =====================
+function renderCalendar(body) {
+  const days = ['2026-12-21','2026-12-22','2026-12-23','2026-12-24','2026-12-25','2026-12-26','2026-12-27'];
+  const dows = ['一','二','三','四','五','六','日'];
+  const isNoCook = state.familySettings.noCookDates.includes(state.calendarDate);
+
+  let html = `<div class="card">
+    <div class="card-hd">
+      <span class="card-title">2026年12月</span>
+      ${isChef() ? `<button class="btn sm ${isNoCook ? 'warm' : ''}" onclick="toggleNoCook('${state.calendarDate}')">${isNoCook ? '取消不做饭' : '本日不做饭'}</button>` : ''}
+    </div>
+    <div class="cal-grid">
+      ${dows.map(d => `<div class="cal-dow">${d}</div>`).join('')}
+      ${days.map(d => {
+        const dayMeals = state.meals.filter(m => m.date === d && m.status !== 'cancelled');
+        const nc = state.familySettings.noCookDates.includes(d);
+        const sel = d === state.calendarDate ? 'selected' : '';
+        const td = d === TODAY ? 'today' : '';
+        return `<div class="cal-cell ${sel} ${td} ${nc ? 'nocook' : ''}" onclick="selectCalendarDate('${d}')">
+          <div>${d.slice(8)}</div>
+          <div class="cal-dots">
+            ${dayMeals.map(m => `<span class="cal-dot ${m.status === 'planning' ? 'pending' : ''}"></span>`).join('')}
+          </div>
+        </div>`;
+      }).join('')}
+    </div>
+  </div>`;
+
+  if (isNoCook) {
+    html += `<div class="card" style="text-align:center;padding:28px">
+      <div style="font-size:28px">🛋️</div>
+      <div class="card-title mt-4">本日不做饭</div>
+    </div>`;
+    body.innerHTML = html;
+    return;
+  }
+
+  ['breakfast', 'lunch', 'dinner'].forEach(slot => {
+    const meal = state.meals.find(m => m.date === state.calendarDate && m.slot === slot);
+    if (!meal) {
+      html += `<div class="card">
+        <div class="row-between">
+          <div><strong>${SLOT_MAP[slot]}</strong> <span class="muted">暂无点菜</span></div>
+          <button class="btn sm primary" onclick="openQuickOrderModal('${state.calendarDate}','${slot}')">+ 点菜</button>
+        </div>
+      </div>`;
+      return;
+    }
+
+    const st = STATUS_MAP[meal.status];
+    const canMemberOrder = meal.status === 'planning';
+    const canEditDiners = meal.status === 'planning' || (isChef() && meal.status === 'confirmed');
+
+    html += `<div class="card">
+      <div class="card-hd">
+        <div class="row">
+          <span class="card-title">${SLOT_MAP[slot]}</span>
+          <span class="tag ${st.cls}">${st.text}</span>
+        </div>
+        <div class="row">
+          ${canEditDiners ? `
+            <div class="stepper">
+              <button onclick="changeDiners('${meal.id}', -1)">-</button>
+              <span>${meal.diners}人</span>
+              <button onclick="changeDiners('${meal.id}', 1)">+</button>
+            </div>
+          ` : `<span class="tag">${meal.diners}人</span>`}
+        </div>
+      </div>`;
+
+    meal.dishes.forEach((d, idx) => {
+      const iWant = d.wantedBy.includes(state.currentUserId);
+      const origRecipe = getRecipe(d.recipeId);
+      const hasNewer = meal.status === 'confirmed' && d.decision === 'approved' && origRecipe && origRecipe.version > (d.snapshotVersion || 1);
+
+      html += `<div style="padding:8px;border:1px solid #eef0f2;border-radius:9px;margin-bottom:6px;background:${d.decision==='rejected'?'#fafafa':'#fff'}">
+        <div class="row-between">
+          <div style="font-weight:600;${d.decision==='rejected'?'text-decoration:line-through;color:#999':''}">
+            ${d.emoji} ${escapeHtml(d.name)}
+            ${d.decision === 'rejected' ? '<span class="tag danger">已拒绝</span>' : ''}
+            ${meal.status === 'completed' ? (d.completed ? '<span class="tag jade">已做</span>' : '<span class="tag">未做</span>') : ''}
+          </div>
+          <span class="tag jade">${d.portion}份</span>
+        </div>
+        <div class="row-between mt-4">
+          <div class="muted">${d.wantedBy.length ? `${d.wantedBy.map(getUserName).join('、')} 想吃(${d.wantedBy.length})` : '厨师安排'}</div>
+          ${canMemberOrder ? `
+            <button class="btn sm ${iWant ? 'danger' : 'soft'}" onclick="toggleWantDish('${meal.id}', ${idx})">
+              ${iWant ? '取消' : '+ 想吃'}
+            </button>
+          ` : ''}
+        </div>
+        ${d.note ? `<div class="muted mt-4" style="color:#b85d0b">备注：${escapeHtml(d.note)}</div>` : ''}
+        ${hasNewer && isChef() ? `<div class="row-between mt-4" style="background:#edf4ff;padding:5px 8px;border-radius:6px">
+          <span class="muted" style="color:#2d72d9">菜谱有新版</span>
+          <button class="btn sm" onclick="adoptNewRecipeVersion('${meal.id}', ${idx})">采用新版</button>
+        </div>` : ''}
+        ${isChef() && (meal.status === 'planning' || meal.status === 'confirmed') ? `
+          <div class="row wrap mt-8" style="border-top:1px dashed #edf0f2;padding-top:6px">
+            <div class="stepper">
+              <button onclick="changePortion('${meal.id}', ${idx}, -0.5)">-</button>
+              <span>${d.portion}份</span>
+              <button onclick="changePortion('${meal.id}', ${idx}, 0.5)">+</button>
+            </div>
+            ${d.decision !== 'rejected'
+              ? `<button class="btn sm danger" onclick="rejectDish('${meal.id}', ${idx})">拒绝</button>`
+              : `<button class="btn sm soft" onclick="approveDish('${meal.id}', ${idx})">恢复</button>`}
+            <button class="btn sm" onclick="openMoveDishModal('${meal.id}', ${idx})">改期</button>
+          </div>
+        ` : ''}
+      </div>`;
+    });
+
+    html += `<div class="row wrap mt-8">`;
+    if (canMemberOrder) {
+      html += `<button class="btn sm soft" onclick="openQuickOrderModal('${meal.date}','${meal.slot}')">+ 加菜</button>`;
+      if (meal.remind.status === 'sent') {
+        html += `<span class="tag jade">已提醒 ${meal.remind.time}</span>`;
+      } else {
+        html += `<button class="btn sm warm" onclick="confirmManualRemind('${meal.id}')">提醒厨师</button>`;
+      }
+      if (isChef()) {
+        html += `<button class="btn sm primary" onclick="confirmMeal('${meal.id}')">确认菜单</button>`;
+      }
+    } else if (meal.status === 'confirmed' && isChef()) {
+      html += `<button class="btn sm soft" onclick="openQuickOrderModal('${meal.date}','${meal.slot}')">+ 加菜</button>`;
+      html += `<button class="btn sm primary" onclick="openCompleteModal('${meal.id}')">完成本餐</button>`;
+      html += `<button class="btn sm" onclick="openMoveWholeMealModal('${meal.id}')">整餐改期</button>`;
+      html += `<button class="btn sm danger" onclick="cancelMeal('${meal.id}')">取消本餐</button>`;
+    } else if (meal.status === 'completed' && isChef()) {
+      html += `<button class="btn sm" onclick="openCompleteModal('${meal.id}', true)">纠正记录</button>`;
+    }
+    html += `</div></div>`;
+  });
+
+  body.innerHTML = html;
+}
+
+function selectCalendarDate(d) { state.calendarDate = d; renderAll(); }
+function toggleNoCook(d) {
+  const arr = state.familySettings.noCookDates;
+  const i = arr.indexOf(d);
+  if (i >= 0) arr.splice(i, 1); else arr.push(d);
+  renderAll();
+}
+function changeDiners(mealId, delta) {
+  const m = state.meals.find(x => x.id === mealId);
+  m.diners = Math.max(1, m.diners + delta);
+  renderAll();
+}
+function changePortion(mealId, idx, delta) {
+  const m = state.meals.find(x => x.id === mealId);
+  m.dishes[idx].portion = Math.max(0.5, +(m.dishes[idx].portion + delta).toFixed(1));
+  renderAll();
+}
+function toggleWantDish(mealId, idx) {
+  const m = state.meals.find(x => x.id === mealId);
+  const d = m.dishes[idx];
+  const i = d.wantedBy.indexOf(state.currentUserId);
+  if (i >= 0) {
+    d.wantedBy.splice(i, 1);
+    if (d.wantedBy.length === 0) m.dishes.splice(idx, 1);
+  } else {
+    d.wantedBy.push(state.currentUserId);
+  }
+  renderAll();
+}
+function rejectDish(mealId, idx) {
+  const reason = prompt('拒绝原因（可选）：', '') ?? '';
+  const m = state.meals.find(x => x.id === mealId);
+  m.dishes[idx].decision = 'rejected';
+  m.dishes[idx].note = reason;
+  renderAll();
+}
+function approveDish(mealId, idx) {
+  const m = state.meals.find(x => x.id === mealId);
+  m.dishes[idx].decision = 'approved';
+  m.dishes[idx].note = '';
+  renderAll();
+}
+function confirmManualRemind(mealId) {
+  openModal(`
+    <div class="card-title">提醒厨师查看菜单？</div>
+    <div class="sub mt-8">提醒后厨师确认前仍可增删菜品，每餐仅提醒一次。</div>
+    <div class="row mt-12">
+      <button class="btn block" onclick="closeModal()">取消</button>
+      <button class="btn warm block" onclick="closeModal();sendMealRemind('${mealId}')">发送提醒</button>
+    </div>
+  `);
+}
+function confirmMeal(mealId) {
+  const m = state.meals.find(x => x.id === mealId);
+  m.status = 'confirmed';
+  m.dishes.forEach(d => {
+    if (d.decision === 'pending') d.decision = 'approved';
+    const r = getRecipe(d.recipeId);
+    if (r) {
+      d.snapshotVersion = r.version;
+      d.snapshotItems = JSON.parse(JSON.stringify(r.items));
+    }
+  });
+  if (!state.selectedPrepMealIds.includes(m.id)) state.selectedPrepMealIds.push(m.id);
+  renderAll();
+  showToast('菜单已确认');
+}
+function adoptNewRecipeVersion(mealId, idx) {
+  const m = state.meals.find(x => x.id === mealId);
+  const d = m.dishes[idx];
+  const r = getRecipe(d.recipeId);
+  d.snapshotVersion = r.version;
+  d.snapshotItems = JSON.parse(JSON.stringify(r.items));
+  renderAll();
+  showToast('已更新为新版菜谱');
+}
+function cancelMeal(mealId) {
+  const m = state.meals.find(x => x.id === mealId);
+  m.status = 'cancelled';
+  state.selectedPrepMealIds = state.selectedPrepMealIds.filter(id => id !== mealId);
+  renderAll();
+  showToast('已取消本餐');
+}
+
+function openCompleteModal(mealId, isCorrect = false) {
+  const m = state.meals.find(x => x.id === mealId);
+  const approved = m.dishes.map((d, idx) => ({ d, idx })).filter(x => x.d.decision !== 'rejected');
+  openModal(`
+    <div class="card-title">${isCorrect ? '纠正完成记录' : '勾选实际完成的菜品'}</div>
+    <div class="mt-12">
+      ${approved.map(({ d, idx }) => `
+        <label class="row" style="padding:8px 0;border-bottom:1px solid #f0f2f4;cursor:pointer">
+          <input type="checkbox" id="chk_comp_${idx}" ${(isCorrect ? d.completed : true) ? 'checked' : ''} />
+          <span>${d.emoji} ${escapeHtml(d.name)}（${d.portion}份）</span>
+        </label>
+      `).join('')}
+    </div>
+    <div class="row mt-12">
+      <button class="btn block" onclick="closeModal()">取消</button>
+      <button class="btn primary block" onclick="saveComplete('${mealId}')">保存</button>
+    </div>
+  `);
+}
+function saveComplete(mealId) {
+  const m = state.meals.find(x => x.id === mealId);
+  m.dishes.forEach((d, idx) => {
+    const el = document.getElementById(`chk_comp_${idx}`);
+    if (el) d.completed = el.checked;
+  });
+  m.status = 'completed';
+  closeModal();
+  renderAll();
+  showToast('已保存');
+}
+
+function openMoveWholeMealModal(mealId) { openMoveModal(mealId, null); }
+function openMoveDishModal(mealId, dishIdx) { openMoveModal(mealId, dishIdx); }
+function openMoveModal(mealId, dishIdx) {
+  const dates = [TODAY, TOMORROW, DAY3];
+  openModal(`
+    <div class="card-title">${dishIdx === null ? '整餐改期' : '移动菜品'}</div>
+    <div class="mt-12">
+      <label class="sub">目标日期</label>
+      <select id="mvDate" class="select mt-4">${dates.map(d => `<option value="${d}">${d}</option>`).join('')}</select>
+    </div>
+    <div class="mt-8">
+      <label class="sub">目标餐次</label>
+      <select id="mvSlot" class="select mt-4">
+        <option value="breakfast">早餐</option>
+        <option value="lunch">午餐</option>
+        <option value="dinner" selected>晚餐</option>
+      </select>
+    </div>
+    <div class="row mt-12">
+      <button class="btn block" onclick="closeModal()">取消</button>
+      <button class="btn primary block" onclick="previewMove('${mealId}', ${dishIdx})">下一步</button>
+    </div>
+  `);
+}
+function previewMove(mealId, dishIdx) {
+  const toDate = document.getElementById('mvDate').value;
+  const toSlot = document.getElementById('mvSlot').value;
+  const src = state.meals.find(m => m.id === mealId);
+  if (src.date === toDate && src.slot === toSlot) return showToast('目标餐次与当前相同');
+  const moving = dishIdx === null ? src.dishes.filter(d => d.decision !== 'rejected') : [src.dishes[dishIdx]];
+  const dst = state.meals.find(m => m.date === toDate && m.slot === toSlot && m.status !== 'cancelled');
+  const dups = dst ? moving.filter(md => dst.dishes.some(dd => dd.recipeId === md.recipeId)) : [];
+
+  openModal(`
+    <div class="card-title">移至 ${toDate.slice(5)} ${SLOT_MAP[toSlot]}</div>
+    <div class="card mt-8" style="background:#f8faf9">
+      ${moving.map(d => `<div class="sub">${d.emoji} ${escapeHtml(d.name)} ×${d.portion}份</div>`).join('')}
+    </div>
+    ${dups.length ? `
+      <label class="row mt-8" style="background:#fef4e8;padding:8px;border-radius:8px;font-size:12px">
+        <input type="checkbox" id="mvAddPortion" checked />
+        <span>重复菜品（${dups.map(x=>x.name).join('、')}）累加份量</span>
+      </label>
+    ` : ''}
+    <div class="row mt-12">
+      <button class="btn block" onclick="closeModal()">取消</button>
+      <button class="btn primary block" onclick="executeMove('${mealId}', ${dishIdx}, '${toDate}', '${toSlot}')">确认移动</button>
+    </div>
+  `);
+}
+function executeMove(mealId, dishIdx, toDate, toSlot) {
+  const addPortion = document.getElementById('mvAddPortion')?.checked ?? false;
+  const src = state.meals.find(m => m.id === mealId);
+  let dst = state.meals.find(m => m.date === toDate && m.slot === toSlot && m.status !== 'cancelled');
+  const moving = dishIdx === null ? src.dishes.filter(d => d.decision !== 'rejected') : [src.dishes[dishIdx]];
+  if (!dst) {
+    dst = { id: 'm_' + Date.now(), date: toDate, slot: toSlot, diners: src.diners, status: src.status, remind: { status: 'none', channel: '', time: '' }, dishes: [] };
+    state.meals.push(dst);
+  }
+  moving.forEach(md => {
+    const exist = dst.dishes.find(dd => dd.recipeId === md.recipeId);
+    if (exist) {
+      exist.wantedBy = Array.from(new Set([...exist.wantedBy, ...md.wantedBy]));
+      if (addPortion) exist.portion = +(exist.portion + md.portion).toFixed(1);
+    } else {
+      dst.dishes.push(JSON.parse(JSON.stringify(md)));
+    }
+  });
+  if (dishIdx === null) src.status = 'cancelled';
+  else src.dishes.splice(dishIdx, 1);
+  state.calendarDate = toDate;
+  closeModal();
+  renderAll();
+  showToast('已移动');
+}
+
+function openQuickOrderModal(date, slot) {
+  const list = state.recipes.filter(r => r.status === 'published');
+  openModal(`
+    <div class="card-title">${date.slice(5)} ${SLOT_MAP[slot]} · 选菜</div>
+    <div class="mt-8">
+      ${list.map(r => `
+        <div class="row-between" style="padding:8px 0;border-bottom:1px solid #f0f2f4">
+          <div>
+            <strong>${r.emoji} ${escapeHtml(r.name)}</strong>
+            ${r.incomplete ? '<span class="tag warm">食材不全</span>' : ''}
+          </div>
+          <button class="btn sm primary" onclick="orderRecipeToMeal('${r.id}','${date}','${slot}');closeModal()">点这道</button>
+        </div>
+      `).join('')}
+    </div>
+    <button class="btn block mt-12" onclick="closeModal()">关闭</button>
+  `);
+}
+
+function orderRecipeToMeal(recipeId, date, slot) {
+  const r = getRecipe(recipeId);
+  let m = state.meals.find(x => x.date === date && x.slot === slot && x.status !== 'cancelled');
+  if (!m) {
+    m = {
+      id: 'm_' + Date.now(), date, slot,
+      diners: state.familySettings.defaultDiners,
+      status: 'planning',
+      remind: { status: 'none', channel: '', time: '' },
+      dishes: []
+    };
+    state.meals.push(m);
+  }
+  if (m.status === 'confirmed' && !isChef()) return showToast('本餐已确认');
+  const exist = m.dishes.find(d => d.recipeId === recipeId);
+  if (exist) {
+    if (!exist.wantedBy.includes(state.currentUserId)) exist.wantedBy.push(state.currentUserId);
+    if (exist.decision === 'rejected' && isChef()) exist.decision = 'approved';
+  } else {
+    m.dishes.push({
+      recipeId: r.id, name: r.name, emoji: r.emoji,
+      wantedBy: [state.currentUserId],
+      portion: 1,
+      decision: m.status === 'confirmed' ? 'approved' : 'pending',
+      note: '', completed: false,
+      snapshotVersion: m.status === 'confirmed' ? r.version : null,
+      snapshotItems: m.status === 'confirmed' ? JSON.parse(JSON.stringify(r.items)) : null
+    });
+  }
+  renderAll();
+  showToast(`已加入 ${date.slice(5)} ${SLOT_MAP[slot]}`);
+}
+
+// ===================== 菜谱 =====================
+function renderRecipes(body) {
+  const u = currentUser();
+  const q = state.recipeSearch.trim().toLowerCase();
+
+  const filtered = state.recipes.filter(r => {
+    if (r.status === 'draft' && !isChef()) return false;
+    if (state.recipeOnlyFav && !u.favorites.includes(r.id)) return false;
+    if (q) {
+      const nameHit = r.name.toLowerCase().includes(q);
+      const ingHit = r.items.some(it => {
+        const ing = getIng(it.ingId);
+        if (!ing) return false;
+        return ing.name.toLowerCase().includes(q) || ing.aliases.some(a => a.toLowerCase().includes(q));
+      });
+      if (!nameHit && !ingHit) return false;
+    }
+    for (const dim of TAG_DIMENSIONS) {
+      const picked = state.recipeSelectedTags[dim.key];
+      if (picked.length > 0 && !picked.some(t => (r.tags[dim.key] || []).includes(t))) return false;
+    }
+    return true;
+  });
+
+  let html = `<div class="card">
+    <div class="row">
+      <input class="input" id="recipeSearchInput" value="${escapeHtml(state.recipeSearch)}" placeholder="搜菜名或食材" oninput="onRecipeSearch(this.value)" />
+      ${isChef()
+        ? `<button class="btn primary" onclick="openRecipeEditor()" style="white-space:nowrap">+ 新菜</button>`
+        : `<button class="btn soft" onclick="openSuggestModal()" style="white-space:nowrap">提新菜</button>`}
+    </div>
+    <div class="row-between mt-8">
+      <div class="row">
+        <button class="pill-filter ${state.recipeOnlyFav ? 'active' : ''}" onclick="toggleFavFilter()">⭐ 收藏(${u.favorites.length})</button>
+        <button class="pill-filter" onclick="openSuggestionsDrawer()">💡 建议(${state.suggestions.filter(s=>s.status==='pending').length})</button>
+      </div>
+      <button class="btn sm" onclick="clearRecipeFilters()">重置</button>
+    </div>
+    <div class="divider"></div>
+    ${TAG_DIMENSIONS.map(dim => `
+      <div class="row wrap mt-4" style="gap:5px">
+        <span class="muted" style="min-width:28px">${dim.label}</span>
+        ${state.tagOptions[dim.key].map(t => {
+          const active = state.recipeSelectedTags[dim.key].includes(t);
+          return `<span class="pill-filter ${active ? 'active' : ''}" onclick="toggleTag('${dim.key}','${t}')">${escapeHtml(t)}</span>`;
+        }).join('')}
+        ${isChef() ? `<span class="pill-filter" onclick="addTagOption('${dim.key}')">+</span>` : ''}
+      </div>
+    `).join('')}
+  </div>`;
+
+  if (filtered.length === 0) {
+    html += `<div class="card" style="text-align:center;padding:24px"><span class="muted">没有匹配的菜谱</span></div>`;
+  } else {
+    filtered.forEach(r => {
+      const isFav = u.favorites.includes(r.id);
+      html += `<div class="recipe-item" onclick="openRecipeDetail('${r.id}')">
+        <div class="recipe-thumb">${r.emoji}</div>
+        <div style="flex:1;min-width:0">
+          <div class="row-between">
+            <div style="font-weight:700;font-size:14px">${escapeHtml(r.name)}</div>
+            <span onclick="event.stopPropagation();toggleFav('${r.id}')" style="font-size:16px;cursor:pointer">${isFav ? '⭐' : '☆'}</span>
+          </div>
+          <div class="row wrap mt-4" style="gap:4px">
+            ${r.status === 'draft' ? '<span class="tag info">草稿</span>' : ''}
+            ${r.incomplete ? '<span class="tag warm">食材不全</span>' : ''}
+            ${Object.values(r.tags).flat().slice(0, 4).map(t => `<span class="tag">${escapeHtml(t)}</span>`).join('')}
+          </div>
+          <div class="row-between mt-8">
+            <span class="muted">${escapeHtml(r.standardServings)}</span>
+            ${r.status === 'published'
+              ? `<button class="btn sm primary" onclick="event.stopPropagation();openPickSlotModal('${r.id}')">+ 点菜</button>`
+              : `<button class="btn sm soft" onclick="event.stopPropagation();publishDraft('${r.id}')">上架</button>`}
+          </div>
+        </div>
+      </div>`;
+    });
+  }
+  body.innerHTML = html;
+}
+
+function onRecipeSearch(v) {
+  state.recipeSearch = v;
+  renderPhone();
+  const inp = document.getElementById('recipeSearchInput');
+  if (inp) { inp.focus(); inp.setSelectionRange(v.length, v.length); }
+}
+function toggleFavFilter() { state.recipeOnlyFav = !state.recipeOnlyFav; renderAll(); }
+function toggleTag(dim, t) {
+  const arr = state.recipeSelectedTags[dim];
+  const i = arr.indexOf(t);
+  if (i >= 0) arr.splice(i, 1); else arr.push(t);
+  renderAll();
+}
+function addTagOption(dim) {
+  const t = prompt('新增标签：');
+  if (t && t.trim() && !state.tagOptions[dim].includes(t.trim())) {
+    state.tagOptions[dim].push(t.trim());
+    renderAll();
+  }
+}
+function clearRecipeFilters() {
+  state.recipeSearch = '';
+  state.recipeOnlyFav = false;
+  state.recipeSelectedTags = { cuisine: [], type: [], season: [], feature: [] };
+  renderAll();
+}
+function toggleFav(rid) {
+  const favs = currentUser().favorites;
+  const i = favs.indexOf(rid);
+  if (i >= 0) favs.splice(i, 1); else favs.push(rid);
+  renderAll();
+}
+function publishDraft(rid) {
+  getRecipe(rid).status = 'published';
+  renderAll();
+  showToast('已上架');
+}
+
+function openPickSlotModal(recipeId) {
+  const r = getRecipe(recipeId);
+  openModal(`
+    <div class="card-title">${r.emoji} ${escapeHtml(r.name)}</div>
+    <div class="mt-12">
+      <label class="sub">日期</label>
+      <select id="pkDate" class="select mt-4">
+        <option value="${TODAY}">${TODAY}</option>
+        <option value="${TOMORROW}" selected>${TOMORROW}</option>
+        <option value="${DAY3}">${DAY3}</option>
+      </select>
+    </div>
+    <div class="mt-8">
+      <label class="sub">餐次</label>
+      <select id="pkSlot" class="select mt-4">
+        <option value="breakfast">早餐</option>
+        <option value="lunch">午餐</option>
+        <option value="dinner" selected>晚餐</option>
+      </select>
+    </div>
+    <div class="row mt-12">
+      <button class="btn block" onclick="closeModal()">取消</button>
+      <button class="btn primary block" onclick="orderRecipeToMeal('${r.id}', document.getElementById('pkDate').value, document.getElementById('pkSlot').value); closeModal()">确定</button>
+    </div>
+  `);
+}
+
+function openRecipeDetail(rid) {
+  const r = getRecipe(rid);
+  openModal(`
+    <div class="row-between">
+      <div class="card-title">${r.emoji} ${escapeHtml(r.name)}</div>
+      <button class="btn sm" onclick="closeModal()">关闭</button>
+    </div>
+    <div class="row wrap mt-8" style="gap:4px">
+      <span class="tag jade">${escapeHtml(r.standardServings)}</span>
+      ${r.incomplete ? '<span class="tag warm">食材不全</span>' : ''}
+      ${r.status === 'draft' ? '<span class="tag info">草稿</span>' : ''}
+    </div>
+    ${r.douyinUrl ? `
+      <div class="row-between mt-8" style="background:#f5f7f9;padding:7px 10px;border-radius:8px">
+        <span class="muted" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">🎵 ${escapeHtml(r.douyinUrl)}</span>
+        <button class="btn sm" onclick="showToast('已复制链接')">复制</button>
+      </div>
+    ` : ''}
+    <div class="card-title mt-12">食材与库存</div>
+    ${r.items.length === 0 ? '<div class="muted mt-4">暂无食材</div>' : r.items.map(it => {
+      const ing = getIng(it.ingId);
+      const amtStr = it.amount !== null ? `${it.amount}${it.unit}` : it.unit;
+      return `<div class="row-between" style="padding:7px 0;border-bottom:1px solid #f0f2f4">
+        <div>
+          <strong>${escapeHtml(ing.name)}</strong> <span class="tag">${it.role}</span> ${it.optional ? '<span class="muted">可选</span>' : ''}
+          <div class="sub">${amtStr}</div>
+        </div>
+        <div class="row">
+          ${formatInvBadge(it.ingId)}
+          <button class="btn sm" onclick="openEditInvModal('${it.ingId}', () => openRecipeDetail('${r.id}'))">改库存</button>
+        </div>
+      </div>`;
+    }).join('')}
+    <div class="card-title mt-12">步骤</div>
+    <div class="mt-4">
+      ${r.steps.length === 0 ? '<div class="muted">暂无步骤</div>' : r.steps.map((s, i) => `<div class="sub mt-4">${i+1}. ${escapeHtml(s)}</div>`).join('')}
+    </div>
+    <div class="row mt-12">
+      ${r.status === 'published' ? `<button class="btn primary block" onclick="openPickSlotModal('${r.id}')">点这道菜</button>` : ''}
+      ${isChef() ? `<button class="btn soft block" onclick="openRecipeEditor('${r.id}')">编辑</button>` : ''}
+    </div>
+  `);
+}
+
+function openRecipeEditor(rid = null) {
+  const r = rid ? getRecipe(rid) : null;
+  const firstItem = r?.items[0] || { ingId: 'ing_pork', amount: '', unit: '克' };
+  openModal(`
+    <div class="card-title">${r ? '编辑菜谱' : '新建菜谱'}</div>
+    <div class="mt-8">
+      <label class="sub">菜名 *</label>
+      <input id="edName" class="input mt-4" value="${escapeHtml(r?.name || '')}" placeholder="输入菜名" />
+    </div>
+    <div class="mt-8">
+      <label class="sub">主料（可选）</label>
+      <div class="row mt-4">
+        <select id="edIng" class="select" style="flex:1.2">
+          ${state.ingredients.map(i => `<option value="${i.id}" ${i.id===firstItem.ingId?'selected':''}>${i.name}</option>`).join('')}
+        </select>
+        <input id="edAmt" type="number" class="input" style="flex:0.8" value="${firstItem.amount ?? ''}" placeholder="用量" />
+        <input id="edUnit" class="input" style="flex:0.6" value="${escapeHtml(firstItem.unit || '克')}" />
+      </div>
+    </div>
+    <div class="mt-8">
+      <label class="sub">抖音链接（可选）</label>
+      <input id="edDy" class="input mt-4" value="${escapeHtml(r?.douyinUrl || '')}" placeholder="粘贴分享链接" />
+    </div>
+    <div class="row mt-12">
+      <button class="btn block" onclick="saveRecipe('${rid || ''}','draft')">存草稿</button>
+      <button class="btn primary block" onclick="saveRecipe('${rid || ''}','published')">上架</button>
+    </div>
+  `);
+}
+function saveRecipe(rid, status) {
+  const name = document.getElementById('edName').value.trim();
+  if (!name) return showToast('请填写菜名');
+  const ingId = document.getElementById('edIng').value;
+  const amtVal = document.getElementById('edAmt').value;
+  const unit = document.getElementById('edUnit').value.trim() || '适量';
+  const dy = document.getElementById('edDy').value.trim();
+
+  if (rid) {
+    const r = getRecipe(rid);
+    r.name = name; r.status = status; r.douyinUrl = dy; r.version += 1;
+    if (r.items.length > 0 && amtVal !== '') {
+      r.items[0].ingId = ingId; r.items[0].amount = Number(amtVal); r.items[0].unit = unit;
+    }
+  } else {
+    const hasIng = amtVal !== '';
+    state.recipes.unshift({
+      id: 'r_' + Date.now(), name, emoji: '🍳', status, incomplete: !hasIng, version: 1,
+      standardServings: '1盘', douyinUrl: dy,
+      tags: { cuisine: ['家常菜'], type: ['荤菜'], season: ['四季'], feature: [] },
+      items: hasIng ? [{ ingId, role: '主料', amount: Number(amtVal), unit, optional: false }] : [],
+      steps: []
+    });
+  }
+  closeModal();
+  renderAll();
+  showToast(status === 'draft' ? '已存草稿' : '已上架');
+}
+
+function openSuggestModal() {
+  openModal(`
+    <div class="card-title">新菜建议</div>
+    <div class="mt-8"><label class="sub">菜名 *</label><input id="sugName" class="input mt-4" placeholder="想吃的菜" /></div>
+    <div class="mt-8"><label class="sub">参考链接（可选）</label><input id="sugLink" class="input mt-4" placeholder="粘贴链接" /></div>
+    <div class="row mt-12">
+      <button class="btn block" onclick="closeModal()">取消</button>
+      <button class="btn primary block" onclick="submitSuggestion()">提交</button>
+    </div>
+  `);
+}
+function submitSuggestion() {
+  const name = document.getElementById('sugName').value.trim();
+  if (!name) return showToast('请填写菜名');
+  state.suggestions.unshift({
+    id: 's_' + Date.now(), name, link: document.getElementById('sugLink').value.trim(),
+    byUserId: state.currentUserId, createdAt: '刚刚', status: 'pending'
+  });
+  closeModal();
+  renderAll();
+  showToast('已提交');
+}
+function openSuggestionsDrawer() {
+  openModal(`
+    <div class="row-between">
+      <div class="card-title">新菜建议</div>
+      <button class="btn sm" onclick="closeModal()">关闭</button>
+    </div>
+    <div class="mt-8">
+      ${state.suggestions.length === 0 ? '<div class="muted">暂无建议</div>' : state.suggestions.map(s => `
+        <div class="card" style="background:#f9fafb">
+          <div class="row-between">
+            <strong>${escapeHtml(s.name)}</strong>
+            <span class="tag ${s.status==='pending'?'warm':s.status==='accepted'?'jade':''}">${s.status==='pending'?'待处理':s.status==='accepted'?'已建草稿':'已忽略'}</span>
+          </div>
+          <div class="muted mt-4">${escapeHtml(getUserName(s.byUserId))} · ${s.createdAt}</div>
+          ${s.link ? `<div class="muted mt-4">${escapeHtml(s.link)}</div>` : ''}
+          ${isChef() && s.status === 'pending' ? `
+            <div class="row mt-8">
+              <button class="btn sm primary" onclick="handleSuggestion('${s.id}','accept')">接受并建草稿</button>
+              <button class="btn sm" onclick="handleSuggestion('${s.id}','ignore')">忽略</button>
+            </div>
+          ` : ''}
+        </div>
+      `).join('')}
+    </div>
+  `);
+}
+function handleSuggestion(sid, action) {
+  const s = state.suggestions.find(x => x.id === sid);
+  if (action === 'ignore') s.status = 'ignored';
+  else {
+    s.status = 'accepted';
+    state.recipes.unshift({
+      id: 'r_' + Date.now(), name: s.name, emoji: '🆕', status: 'draft', incomplete: true, version: 1,
+      standardServings: '1盘', douyinUrl: s.link,
+      tags: { cuisine: ['家常菜'], type: [], season: ['四季'], feature: [] }, items: [], steps: []
+    });
+  }
+  openSuggestionsDrawer();
+}
+
+// ===================== 备菜与库存 =====================
+function renderPrepAndInv(body) {
+  let html = `<div class="seg">
+    <div class="seg-item ${state.prepSubTab==='prep'?'active':''}" onclick="setPrepSub('prep')">备菜清单</div>
+    <div class="seg-item ${state.prepSubTab==='inventory'?'active':''}" onclick="setPrepSub('inventory')">家庭库存</div>
+    <div class="seg-item ${state.prepSubTab==='ingredients'?'active':''}" onclick="setPrepSub('ingredients')">食材库</div>
+  </div>`;
+
+  if (state.prepSubTab === 'prep') {
+    const confirmedMeals = state.meals.filter(m => m.status === 'confirmed');
+    html += `<div class="card">
+      <div class="card-title">选择已确认餐次</div>
+      <div class="mt-8">
+        ${confirmedMeals.length === 0 ? '<div class="muted">暂无已确认餐次</div>' : confirmedMeals.map(m => {
+          const checked = state.selectedPrepMealIds.includes(m.id);
+          return `<label class="row" style="padding:6px 0;border-bottom:1px solid #f0f2f4;cursor:pointer">
+            <input type="checkbox" ${checked ? 'checked' : ''} onchange="togglePrepMeal('${m.id}')" />
+            <span><strong>${m.date.slice(5)} ${SLOT_MAP[m.slot]}</strong>（${m.dishes.filter(d=>d.decision==='approved').length}道菜）</span>
+          </label>`;
+        }).join('')}
+      </div>
+    </div>`;
+
+    const pickedMeals = confirmedMeals.filter(m => state.selectedPrepMealIds.includes(m.id));
+    const agg = {};
+    const incompleteNotices = [];
+
+    pickedMeals.forEach(m => {
+      m.dishes.filter(d => d.decision === 'approved').forEach(d => {
+        const orig = getRecipe(d.recipeId);
+        if (orig?.incomplete) incompleteNotices.push(`${m.date.slice(5)} ${SLOT_MAP[m.slot]} · ${d.name}`);
+        const items = d.snapshotItems || orig?.items || [];
+        items.forEach(it => {
+          if (!agg[it.ingId]) agg[it.ingId] = { grams: 0, others: {}, texts: new Set() };
+          const b = agg[it.ingId];
+          if (it.amount === null || it.amount === undefined) b.texts.add(it.unit || '适量');
+          else {
+            const total = +(it.amount * d.portion).toFixed(2);
+            if (it.unit === '千克' || it.unit === 'kg') b.grams += total * 1000;
+            else if (it.unit === '克' || it.unit === 'g') b.grams += total;
+            else b.others[it.unit] = +((b.others[it.unit] || 0) + total).toFixed(2);
+          }
+        });
+      });
+    });
+
+    if (incompleteNotices.length > 0) {
+      html += `<div class="card" style="background:#fef4e8;border-color:#f6d5b0">
+        <div class="card-title" style="color:#b85d0b">食材信息不全</div>
+        ${incompleteNotices.map(n => `<div class="sub mt-4">${escapeHtml(n)}</div>`).join('')}
+      </div>`;
+    }
+
+    const ingIds = Object.keys(agg);
+    html += `<div class="card"><div class="card-title mb-8">所需食材（${ingIds.length}）</div>`;
+    if (ingIds.length === 0) {
+      html += `<div class="muted">请勾选餐次</div>`;
+    } else {
+      ingIds.forEach(id => {
+        const b = agg[id];
+        const parts = [];
+        if (b.grams > 0) parts.push(`${+b.grams.toFixed(1)}克`);
+        Object.entries(b.others).forEach(([u, v]) => parts.push(`${v}${u}`));
+        b.texts.forEach(t => parts.push(t));
+        html += `<div class="row-between" style="padding:8px 0;border-bottom:1px solid #f0f2f4">
+          <div>
+            <strong>${escapeHtml(getIng(id).name)}</strong>
+            <div class="sub" style="color:#1f6950;font-weight:600">需 ${parts.join(' + ')}</div>
+          </div>
+          <div class="row">
+            ${formatInvBadge(id)}
+            <button class="btn sm" onclick="openEditInvModal('${id}')">改库存</button>
+          </div>
+        </div>`;
+      });
+    }
+    html += `</div>`;
+  } else if (state.prepSubTab === 'inventory') {
+    html += `<div class="card">`;
+    state.ingredients.forEach(ing => {
+      const inv = state.inventory[ing.id];
+      html += `<div style="padding:9px 0;border-bottom:1px solid #f0f2f4">
+        <div class="row-between">
+          <strong>${escapeHtml(ing.name)}</strong>
+          ${formatInvBadge(ing.id)}
+        </div>
+        ${inv && (inv.buyDate || inv.expireDate) ? `<div class="muted mt-4">${inv.buyDate ? `购于 ${inv.buyDate}` : ''}${inv.expireDate ? ` · 到期 ${inv.expireDate}` : ''}</div>` : ''}
+        <div class="row wrap mt-8">
+          ${inv && inv.status === 'in_stock' && inv.qty !== undefined ? `
+            <button class="btn sm" onclick="quickAddInv('${ing.id}', -1)">-1</button>
+            <button class="btn sm" onclick="quickAddInv('${ing.id}', 1)">+1</button>
+            <button class="btn sm soft" onclick="buyMoreInv('${ing.id}')">+ 新买</button>
+          ` : `<button class="btn sm soft" onclick="openEditInvModal('${ing.id}')">录入</button>`}
+          <button class="btn sm" onclick="openEditInvModal('${ing.id}')">编辑</button>
+          <button class="btn sm warm" onclick="markInvStatus('${ing.id}','low')">快用完</button>
+          <button class="btn sm danger" onclick="markInvStatus('${ing.id}','out')">已用完</button>
+        </div>
+      </div>`;
+    });
+    html += `</div>`;
+  } else {
+    html += `<div class="card">
+      <div class="row-between mb-8">
+        <div class="card-title">食材库</div>
+        <button class="btn sm primary" onclick="openAddIngModal()">+ 新增</button>
+      </div>
+      ${state.ingredients.map(ing => `
+        <div class="row-between" style="padding:7px 0;border-bottom:1px solid #f0f2f4">
+          <div>
+            <strong>${escapeHtml(ing.name)}</strong>
+            ${ing.aliases.length ? `<div class="muted">别名：${ing.aliases.join('、')}</div>` : ''}
+          </div>
+          <span class="tag">${ing.defaultUnit}</span>
+        </div>
+      `).join('')}
+    </div>`;
+  }
+  body.innerHTML = html;
+}
+
+function setPrepSub(sub) { state.prepSubTab = sub; renderAll(); }
+function togglePrepMeal(id) {
+  const i = state.selectedPrepMealIds.indexOf(id);
+  if (i >= 0) state.selectedPrepMealIds.splice(i, 1); else state.selectedPrepMealIds.push(id);
+  renderAll();
+}
+function quickAddInv(ingId, delta) {
+  const inv = state.inventory[ingId];
+  inv.qty = Math.max(0, +(inv.qty + delta).toFixed(1));
+  if (inv.qty === 0) inv.status = 'out';
+  renderAll();
+}
+function buyMoreInv(ingId) {
+  const add = prompt(`新买数量（${getIng(ingId).name}）：`, '10');
+  if (add === null || add.trim() === '' || isNaN(Number(add))) return;
+  const inv = state.inventory[ingId];
+  inv.qty = +(inv.qty + Number(add)).toFixed(1);
+  inv.status = 'in_stock';
+  inv.buyDate = TODAY;
+  renderAll();
+}
+function markInvStatus(ingId, status) {
+  const ing = getIng(ingId);
+  if (status === 'out') state.inventory[ingId] = { status: 'out', qty: 0, unit: ing.defaultUnit, buyDate: TODAY, expireDate: '' };
+  else state.inventory[ingId] = { status: 'low', levelText: '快用完', buyDate: TODAY, expireDate: '' };
+  renderAll();
+}
+let invEditCallback = null;
+function openEditInvModal(ingId, cb = null) {
+  invEditCallback = cb;
+  const ing = getIng(ingId);
+  const inv = state.inventory[ingId] || { status: 'in_stock', qty: '', unit: ing.defaultUnit, buyDate: TODAY, expireDate: '' };
+  openModal(`
+    <div class="card-title">${escapeHtml(ing.name)} · 库存</div>
+    <div class="mt-8">
+      <label class="sub">数量（留空为充足）</label>
+      <div class="row mt-4">
+        <input id="invQty" type="number" class="input" value="${inv.qty ?? ''}" placeholder="数量" />
+        <input id="invUnit" class="input" style="width:90px" value="${escapeHtml(inv.unit || ing.defaultUnit)}" />
+      </div>
+    </div>
+    <div class="mt-8"><label class="sub">购买日期</label><input id="invBuy" type="date" class="input mt-4" value="${inv.buyDate || ''}" /></div>
+    <div class="mt-8"><label class="sub">到期日期</label><input id="invExp" type="date" class="input mt-4" value="${inv.expireDate || ''}" /></div>
+    <div class="row mt-12">
+      <button class="btn block" onclick="closeModal()">取消</button>
+      <button class="btn primary block" onclick="saveInv('${ingId}')">保存</button>
+    </div>
+  `);
+}
+function saveInv(ingId) {
+  const qtyStr = document.getElementById('invQty').value;
+  const unit = document.getElementById('invUnit').value.trim() || getIng(ingId).defaultUnit;
+  const buyDate = document.getElementById('invBuy').value;
+  const expireDate = document.getElementById('invExp').value;
+  if (qtyStr !== '' && Number(qtyStr) === 0) state.inventory[ingId] = { status: 'out', qty: 0, unit, buyDate, expireDate };
+  else if (qtyStr !== '') state.inventory[ingId] = { status: 'in_stock', qty: Number(qtyStr), unit, buyDate, expireDate };
+  else state.inventory[ingId] = { status: 'in_stock', levelText: '充足', buyDate, expireDate };
+  closeModal();
+  renderAll();
+  if (invEditCallback) { const fn = invEditCallback; invEditCallback = null; fn(); }
+}
+function openAddIngModal() {
+  openModal(`
+    <div class="card-title">新增食材</div>
+    <div class="mt-8"><label class="sub">名称 *</label><input id="newIngName" class="input mt-4" placeholder="如：土豆" /></div>
+    <div class="mt-8"><label class="sub">别名（逗号分隔）</label><input id="newIngAlias" class="input mt-4" placeholder="马铃薯, 洋芋" /></div>
+    <div class="mt-8"><label class="sub">默认单位</label><input id="newIngUnit" class="input mt-4" value="个" /></div>
+    <div class="row mt-12">
+      <button class="btn block" onclick="closeModal()">取消</button>
+      <button class="btn primary block" onclick="saveNewIng()">保存</button>
+    </div>
+  `);
+}
+function saveNewIng() {
+  const name = document.getElementById('newIngName').value.trim();
+  if (!name) return showToast('请填写名称');
+  const aliases = document.getElementById('newIngAlias').value.split(/[,，]/).map(s => s.trim()).filter(Boolean);
+  const unit = document.getElementById('newIngUnit').value.trim() || '克';
+  state.ingredients.push({ id: 'ing_' + Date.now(), name, aliases, defaultUnit: unit, mode: unit === '克' ? 'weight' : 'count' });
+  closeModal();
+  renderAll();
+}
+
+// ===================== 我的 =====================
+function renderMe(body) {
+  const approved = state.users.filter(u => u.status === 'approved');
+  const pending = state.users.filter(u => u.status === 'pending');
+
+  let html = `<div class="card">
+    <div class="row-between">
+      <div>
+        <div class="card-title">${escapeHtml(currentUser().name)}</div>
+        <div class="sub mt-4">${isChef() ? '👨‍🍳 厨师' : '🏠 家庭成员'}</div>
+      </div>
+      <span class="tag jade">已加入</span>
+    </div>
+  </div>`;
+
+  html += `<div class="card">
+    <div class="card-title">家庭设置</div>
+    <div class="row-between mt-8">
+      <span class="sub">默认用餐人数</span>
+      ${isChef() ? `
+        <div class="stepper">
+          <button onclick="state.familySettings.defaultDiners=Math.max(1,state.familySettings.defaultDiners-1);renderAll()">-</button>
+          <span>${state.familySettings.defaultDiners}人</span>
+          <button onclick="state.familySettings.defaultDiners++;renderAll()">+</button>
+        </div>
+      ` : `<span class="tag">${state.familySettings.defaultDiners}人</span>`}
+    </div>
+    <div class="divider"></div>
+    <div class="sub">自动汇总提醒时间</div>
+    ${['breakfast','lunch','dinner'].map(s => `
+      <div class="row-between mt-4">
+        <span class="muted">${SLOT_MAP[s]}</span>
+        ${isChef()
+          ? `<button class="btn sm" onclick="editRemindTime('${s}')">${escapeHtml(state.familySettings.remindTimes[s])} ✏️</button>`
+          : `<span class="tag">${escapeHtml(state.familySettings.remindTimes[s])}</span>`}
+      </div>
+    `).join('')}
+  </div>`;
+
+  if (isChef() && pending.length > 0) {
+    html += `<div class="card">
+      <div class="card-title">待审批申请（${pending.length}）</div>
+      ${pending.map(u => `
+        <div class="row-between mt-8">
+          <span><strong>${escapeHtml(u.name)}</strong></span>
+          <div class="row">
+            <button class="btn sm primary" onclick="approveUser('${u.id}')">通过</button>
+            <button class="btn sm danger" onclick="removeUser('${u.id}')">拒绝</button>
+          </div>
+        </div>
+      `).join('')}
+    </div>`;
+  }
+
+  html += `<div class="card">
+    <div class="card-title">家庭成员（${approved.length}）</div>
+    ${approved.map(u => `
+      <div class="row-between" style="padding:7px 0;border-bottom:1px solid #f0f2f4">
+        <span>${escapeHtml(u.name)} ${u.role==='chef'?'<span class="tag jade">厨师</span>':''}</span>
+        ${isChef() && u.role !== 'chef' ? `<button class="btn sm danger" onclick="removeUser('${u.id}')">移除</button>` : ''}
+      </div>
+    `).join('')}
+  </div>`;
+
+  body.innerHTML = html;
+}
+
+function editRemindTime(slot) {
+  const next = prompt(`${SLOT_MAP[slot]}提醒时间：`, state.familySettings.remindTimes[slot]);
+  if (next && next.trim()) { state.familySettings.remindTimes[slot] = next.trim(); renderAll(); }
+}
+function approveUser(uid) { state.users.find(u => u.id === uid).status = 'approved'; renderAll(); }
+function removeUser(uid) { state.users.find(u => u.id === uid).status = 'removed'; renderAll(); }
+
+renderAll();
+</script>
+</body>
+</html>
